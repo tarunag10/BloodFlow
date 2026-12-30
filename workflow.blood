@@ -1,6 +1,6 @@
 namespace blood_flow
 
-@derive(std.Json)
+@derive(Copy, std.Json)
 pub struct Edge {
     pub source: u64
     pub target: u64
