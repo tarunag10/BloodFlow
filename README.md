@@ -2,7 +2,7 @@
 
 **Experimental first milestone, not a full application.** Validates a workflow dependency against an established topological ranking; every accepted edge points forward. It does not compute the ranking or execute workflows.
 
-Consumes BloodWorks 0.1.0 at immutable revision `c54e35dff4fce5a82612c8de5bee765a5ba695be`. [BloodWorks](https://github.com/tarunag10/BloodWorks).
+Consumes BloodWorks 0.1.1 at immutable revision `1530f09bf38057655e7bdf5b6d4a698cc35c6191`. [BloodWorks](https://github.com/tarunag10/BloodWorks).
 
 ## Run native CLI
 
