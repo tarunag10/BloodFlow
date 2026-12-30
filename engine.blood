@@ -1,0 +1,13 @@
+namespace blood_flow
+
+pub fn edge_allowed(source_rank: u64, target_rank: u64, nodes: u64, enabled: u64) -> bool {
+    enabled == 1 && source_rank < target_rank && bloodworks.valid_span(target_rank, 1, nodes)
+}
+
+pub fn bench_kernel(mut b: std.perf.Bencher) -> u64 {
+    let count: u64 = 0
+    while b.step() {
+        if edge_allowed(count.black_box() % 2, 1, 2, 1) { count = count.wrapping_add(1) }
+    }
+    count
+}

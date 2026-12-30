@@ -1,0 +1,17 @@
+namespace blood_flow
+
+test "contract case 1" {
+    assert edge_allowed(0, 1, 2, 1)
+}
+
+test "contract case 2" {
+    assert !edge_allowed(1, 0, 2, 1)
+}
+
+test "contract case 3" {
+    assert !edge_allowed(1, 1, 2, 1)
+}
+
+test "contract case 4" {
+    assert !edge_allowed(0, 2, 2, 1)
+}
