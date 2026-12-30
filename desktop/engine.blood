@@ -1,0 +1,6 @@
+namespace flow_desktop
+
+pub fn edge_allowed(source_rank: u64, target_rank: u64, nodes: u64, enabled: u64) -> bool {
+    enabled == 1 && source_rank < target_rank && bloodworks.valid_span(target_rank, 1, nodes)
+}
+
