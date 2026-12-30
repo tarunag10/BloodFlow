@@ -31,3 +31,7 @@ Run `blood bench` on the same pinned toolchain and hardware for repeated results
 DAG import and cycle detection, scheduler, persistence, retries, dry-run, sandboxed tasks, visual editor and adapters.
 
 The compiler is pre-alpha. Use reviewed mature external components for security-sensitive networking, credentials and native sandboxing.
+
+## Execute built-in deterministic workflows (v0.3)
+
+`./app execute < execution.json` accepts `{"steps":[{"operation":"constant","value":7,"inputs":[]},{"operation":"constant","value":3,"inputs":[]},{"operation":"sum","value":0,"inputs":[0,1]}]}` and returns execution order and values. Supported operations: constant, sum, product, max. Inputs reference step IDs by array index. Rejects cycles, invalid dependencies, unknown operations and unsigned arithmetic overflow. This engine cannot run arbitrary shell commands or send network requests. Durable distributed execution and third-party adapters remain unimplemented.
