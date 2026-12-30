@@ -1,0 +1,22 @@
+namespace blood_flow
+
+test "JSON workflow case 1" {
+    let encoded = process_json("{\"nodes\":4,\"edges\":[{\"source\":0,\"target\":2},{\"source\":1,\"target\":2},{\"source\":2,\"target\":3}]}")?
+    let result = std.json.decode<Response>(encoded)?
+    assert result.ok == true
+    assert result.error == ""
+}
+
+test "JSON workflow case 2" {
+    let encoded = process_json("{\"nodes\":2,\"edges\":[{\"source\":0,\"target\":1},{\"source\":1,\"target\":0}]}")?
+    let result = std.json.decode<Response>(encoded)?
+    assert result.ok == false
+    assert result.error == "cycle"
+}
+
+test "JSON workflow case 3" {
+    let encoded = process_json("{\"nodes\":1,\"edges\":[{\"source\":0,\"target\":1}]}")?
+    let result = std.json.decode<Response>(encoded)?
+    assert result.ok == false
+    assert result.error == "invalid endpoint"
+}

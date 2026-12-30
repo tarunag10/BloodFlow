@@ -1,0 +1,67 @@
+[
+  {
+    "input": {
+      "nodes": 4,
+      "edges": [
+        {
+          "source": 0,
+          "target": 2
+        },
+        {
+          "source": 1,
+          "target": 2
+        },
+        {
+          "source": 2,
+          "target": 3
+        }
+      ]
+    },
+    "expected": {
+      "ok": true,
+      "error": "",
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ]
+    }
+  },
+  {
+    "input": {
+      "nodes": 2,
+      "edges": [
+        {
+          "source": 0,
+          "target": 1
+        },
+        {
+          "source": 1,
+          "target": 0
+        }
+      ]
+    },
+    "expected": {
+      "ok": false,
+      "error": "cycle",
+      "order": []
+    }
+  },
+  {
+    "input": {
+      "nodes": 1,
+      "edges": [
+        {
+          "source": 0,
+          "target": 1
+        }
+      ]
+    },
+    "expected": {
+      "ok": false,
+      "error": "invalid endpoint",
+      "order": []
+    }
+  }
+]
