@@ -29,5 +29,5 @@ jobs:
       - run: python3 tests/integration.py
       - run: python3 tests/host_integration.py
       - run: blood bench
-      - run: python3 evals/run.py.py
+      - run: python3 evals/run.py
       - run: blood bench

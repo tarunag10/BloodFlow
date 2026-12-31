@@ -20,8 +20,7 @@ jobs:
           echo "$RUNNER_TEMP/blood" >> "$GITHUB_PATH"
       - run: sudo apt-get update && sudo apt-get install -y clang-19
       - name: Check desktop kernel matches CLI
-        run: |
-          python3 -c 'from pathlib import Path; paths=["workflow.blood","engine.blood","execution.blood"]; assert all(Path(p).read_text().split("\npub fn bench_")[0].replace("namespace blood_flow","namespace flow_desktop")+"\n"==Path("desktop",p).read_text() for p in paths)'
+        run: python3 scripts/check_desktop_kernel.py
       - working-directory: desktop
         env:
           BLOOD_CC: clang-19

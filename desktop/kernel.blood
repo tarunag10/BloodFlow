@@ -105,6 +105,11 @@ pub fn plan(req: Request) -> Response {
     Response { ok: true, error: "", order: req.order.clone(), node_count: n, edge_count: e, forward_edges: forward, backward_edges: 0, max_span, ranking_complete: true, duplicate_edge_count: duplicates, checked_edges: checked }
 }
 
+pub fn process_json(text: str) -> str fails { std.json.Bad } {
+    let req = std.json.decode<Request>(text)?
+    std.json.encode(plan(req))
+}
+
 priv fn failed(message: str) -> Summary {
     Summary { status: message.clone(), nodes_line: "Nodes: -", edges_line: "Edges: -", forward_line: "Forward edges: -", backward_line: "Backward edges: -", span_line: "Max span: -" }
 }
