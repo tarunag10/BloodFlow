@@ -1,17 +1,9 @@
 {
-  "nodes": 4,
+  "nodes": ["fetch", "build", "test", "deploy"],
+  "order": ["fetch", "build", "test", "deploy"],
   "edges": [
-    {
-      "source": 0,
-      "target": 2
-    },
-    {
-      "source": 1,
-      "target": 2
-    },
-    {
-      "source": 2,
-      "target": 3
-    }
+    { "source": "fetch", "target": "test" },
+    { "source": "build", "target": "test" },
+    { "source": "test", "target": "deploy" }
   ]
 }

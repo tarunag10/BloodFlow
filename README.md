@@ -1,37 +1,158 @@
 # BloodFlow
 
-**Experimental v0.2 JSON CLI; not a finished desktop application.** Validates a workflow dependency against an established topological ranking; every accepted edge points forward. It does not compute the ranking or execute workflows.
+**Status: complete v1.0.0** — native Blood JSON CLI that validates workflow dependency
+edges against an established topological ranking. Every accepted edge must point
+forward in the supplied ranking; BloodFlow validates that contract and does not
+compute the ranking or execute workflows.
 
-Consumes BloodWorks 0.1.1 at immutable revision `1530f09bf38057655e7bdf5b6d4a698cc35c6191`. [BloodWorks](https://github.com/tarunag10/BloodWorks).
+Built with Blood toolchain 0.0.28. Depends on BloodWorks 0.1.1 at immutable
+revision `1530f09bf38057655e7bdf5b6d4a698cc35c6191`
+([BloodWorks](https://github.com/tarunag10/BloodWorks)).
 
-## Run native CLI
+## Capabilities
 
-Requires Blood 0.0.26, Clang 16+ and Git. Run `blood pkg lock`, `blood pkg fetch`, `blood check`, `blood lint`, `blood test --engine native`, `blood build blood_flow.main -o app`, then `printf '0 1 2 1\n' | ./app`. The legacy command accepts four unsigned decimal fields separated by spaces. The v0.2 command accepts a JSON object on stdin, returning a structured JSON result. Malformed input exits 2. Domain rejection returns an object with ok=false. This command is a small deterministic kernel interface, not a GUI.
+- Validates that `order` is a complete permutation of `nodes` (no duplicates,
+  no unknown or missing nodes, no blank names).
+- Validates every edge endpoint exists in the ranking.
+- Accepts an edge only when `target` appears strictly after `source` in `order`;
+  rejects self loops and backward edges with explicit error strings.
+- Reports `node_count`, `edge_count`, `forward_edges`, `backward_edges`,
+  `max_span`, `ranking_complete`, `duplicate_edge_count` and `checked_edges`.
+- Deterministic, bounded and read-only: nodes and edges are capped at 4096 and
+  stdin at 1 MiB.
 
-## Structured workflow
+## JSON contract
 
-Deterministic workflow DAG planner. Returns a topological execution order, or rejects invalid endpoints and cycles. This is a planning operation, not a command executor.
+Input (`Request`):
 
-```sh
-./app < tests/example.json
+```json
+{
+  "nodes": ["fetch", "build", "test", "deploy"],
+  "order": ["fetch", "build", "test", "deploy"],
+  "edges": [
+    { "source": "fetch", "target": "test" },
+    { "source": "build", "target": "test" },
+    { "source": "test", "target": "deploy" }
+  ]
+}
 ```
 
-Input and expected response examples are in `tests/cases.json`. The CLI is read-only and does not execute external applications. The maximum input size is 1 MiB. Verify the full JSON output and malformed input handling with `python3 tests/integration.py` after building.
+Output (`Response`):
 
-## Contract
+```json
+{
+  "ok": true,
+  "error": "",
+  "order": ["fetch", "build", "test", "deploy"],
+  "node_count": 4,
+  "edge_count": 3,
+  "forward_edges": 3,
+  "backward_edges": 0,
+  "max_span": 2,
+  "ranking_complete": true,
+  "duplicate_edge_count": 0,
+  "checked_edges": 3
+}
+```
 
-`edge_allowed(source_rank: u64, target_rank: u64, nodes: u64, enabled: u64) -> bool`
+Rejections set `ok=false` with a fixed `error` string:
 
-## Benchmarks
+| Error | Cause |
+| --- | --- |
+| `graph limit` | more than 4096 nodes or more than 4096 edges |
+| `blank node name` | a node name is empty or whitespace |
+| `duplicate node` | the same node appears twice in `nodes` |
+| `unknown node in order` | `order` contains a name not in `nodes` |
+| `duplicate order entry` | `order` repeats a node |
+| `missing node from order` | `order` is shorter than `nodes` |
+| `invalid endpoint` | an edge references a node not in the ranking |
+| `self loop` | an edge has `source == target` |
+| `cycle` | an edge points backward in the supplied ranking |
 
-Run `blood bench` on the same pinned toolchain and hardware for repeated results. No measured results have been claimed before CI verification.
+On success `backward_edges` is always 0 and `ranking_complete` is true. On
+failure `order` is empty; edge-stage failures still report `node_count`,
+`edge_count`, `forward_edges`, `backward_edges`, `max_span`,
+`ranking_complete`, `duplicate_edge_count` and `checked_edges` up to the
+detected failure. `max_span` is the largest `target_position - source_position`
+over forward edges. `duplicate_edge_count` counts repeated `(source, target)`
+pairs after their first occurrence.
 
-## Remaining work
+## Limits
 
-DAG import and cycle detection, scheduler, persistence, retries, dry-run, sandboxed tasks, visual editor and adapters.
+- `nodes` length <= 4096, `edges` length <= 4096.
+- Input size <= 1 MiB (1,048,576 bytes); larger input is rejected with exit 2.
+- Node names are opaque non-blank strings; no semantic name validation.
 
-The compiler is pre-alpha. Use reviewed mature external components for security-sensitive networking, credentials and native sandboxing.
+## Commands
 
-## Execute built-in deterministic workflows (v0.3)
+Requires Blood 0.0.28, Clang 16+ and Git.
 
-`./app execute < execution.json` accepts `{"steps":[{"operation":"constant","value":7,"inputs":[]},{"operation":"constant","value":3,"inputs":[]},{"operation":"sum","value":0,"inputs":[0,1]}]}` and returns execution order and values. Supported operations: constant, sum, product, max. Inputs reference step IDs by array index. Rejects cycles, invalid dependencies, unknown operations and unsigned arithmetic overflow. This engine cannot run arbitrary shell commands or send network requests. Durable distributed execution and third-party adapters remain unimplemented.
+```sh
+blood pkg lock
+blood pkg fetch
+blood check
+blood lint
+blood test
+blood test --engine native
+blood build blood_flow.main -o app
+./app < examples/valid.json
+python3 tests/integration.py
+python3 tests/host_integration.py
+blood bench
+python3 evals/run.py
+```
+
+CLI behavior: JSON object on stdin -> JSON response on stdout, exit 0 on
+successful processing (including domain rejection), exit 1 on I/O failure,
+exit 2 on malformed input or arguments. The legacy four-field command
+(`source_rank target_rank nodes enabled`, e.g. `0 1 2 1`) still prints
+`accept`/`reject` for the single-edge contract.
+
+## Desktop app
+
+`desktop/` contains a native Blood UI prototype driven by the same domain
+kernel (`desktop/kernel.blood`). It provides a header, description, editable
+workflow input, **Analyze**, **Load sample** and **Clear** buttons, and a
+summary panel with node count, edge count, forward/backward edges, max span and
+a status line. See `desktop/README.md`.
+
+```sh
+cd desktop
+blood pkg lock && blood check && blood lint
+blood test && blood test --engine native
+blood build flow_desktop.main -o desktop-app
+blood bench
+```
+
+## Architecture
+
+- `workflow.blood` — domain structs (`Edge`, `Request`, `Response`) and
+  `plan`, `process_json`, `bench_workflow`.
+- `main.blood` — bounded stdin/stdout CLI wrapper and exit-code mapping.
+- `engine.blood` — legacy single-edge contract helper and `bench_kernel`.
+- `evals/` — held-out cases, native eval scorer and runner.
+- `desktop/` — native UI app with mirrored domain kernel.
+- `tests/` — black-box fixtures and integration scripts.
+- `docs/ARCHITECTURE.md` — layer and validation semantics.
+
+## Evaluation
+
+`evals/cases.json` holds 18 held-out cases. `python3 evals/run.py` builds
+`evals/eval_app` from `blood_flow.eval_main` (through the `blood_flow.eval_app`
+entry shim required by the toolchain), runs the native binary on the case file
+and requires a pass rate of at least 9000 bps (90%).
+
+## Limitations
+
+- BloodFlow does not derive a ranking, detect cycles beyond ranking violations,
+  schedule tasks, execute workflows, persist state or access the network.
+- The desktop app is a prototype UI host with no installer, packaging,
+  accessibility audit or live multi-window session testing.
+- Benchmarks measure in-memory validation only; run `blood bench` on the same
+  pinned toolchain and hardware for comparable numbers.
+- Blood is pre-alpha: use reviewed mature external components for
+  security-sensitive networking, credentials and native sandboxing.
+
+## License
+
+MIT — see `LICENSE`.

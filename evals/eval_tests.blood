@@ -1,0 +1,34 @@
+namespace blood_flow
+
+test "score bps handles empty and exact" {
+    assert score_bps(0, 0) == 0
+    assert score_bps(10, 9) == 9000
+    assert score_bps(10, 10) == 10000
+    assert score_bps(4, 0) == 0
+}
+
+test "score bps rounds to nearest basis point" {
+    assert score_bps(3, 2) == 6667
+    assert score_bps(100, 95) == 9500
+    assert score_bps(6, 1) == 1667
+    assert score_bps(16, 15) == 9375
+}
+
+test "threshold boundary" {
+    assert threshold_ok(9000) == true
+    assert threshold_ok(9001) == true
+    assert threshold_ok(8999) == false
+}
+
+test "responses_equal compares all fields" {
+    let a = Response { ok: true, error: "", order: ["a", "b"], node_count: 2, edge_count: 1, forward_edges: 1, backward_edges: 0, max_span: 1, ranking_complete: true, duplicate_edge_count: 0, checked_edges: 1 }
+    let b = Response { ok: true, error: "", order: ["a", "b"], node_count: 2, edge_count: 1, forward_edges: 1, backward_edges: 0, max_span: 1, ranking_complete: true, duplicate_edge_count: 0, checked_edges: 1 }
+    assert responses_equal(a, b) == true
+    let c = Response { ok: true, error: "", order: ["b", "a"], node_count: 2, edge_count: 1, forward_edges: 1, backward_edges: 0, max_span: 1, ranking_complete: true, duplicate_edge_count: 0, checked_edges: 1 }
+    assert responses_equal(a, c) == false
+    let d = Response { ok: false, error: "cycle", order: [], node_count: 2, edge_count: 1, forward_edges: 0, backward_edges: 1, max_span: 0, ranking_complete: true, duplicate_edge_count: 0, checked_edges: 1 }
+    let e = Response { ok: false, error: "cycle", order: [], node_count: 2, edge_count: 1, forward_edges: 0, backward_edges: 1, max_span: 0, ranking_complete: true, duplicate_edge_count: 0, checked_edges: 1 }
+    assert responses_equal(d, e) == true
+    let f = Response { ok: false, error: "cycle", order: [], node_count: 2, edge_count: 1, forward_edges: 0, backward_edges: 1, max_span: 0, ranking_complete: true, duplicate_edge_count: 0, checked_edges: 2 }
+    assert responses_equal(d, f) == false
+}

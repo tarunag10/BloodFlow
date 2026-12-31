@@ -1,22 +1,186 @@
 namespace blood_flow
 
-test "JSON workflow case 1" {
-    let encoded = process_json("{\"nodes\":4,\"edges\":[{\"source\":0,\"target\":2},{\"source\":1,\"target\":2},{\"source\":2,\"target\":3}]}")?
+test "JSON workflow case 1 valid chain" {
+    let encoded = process_json("{\"nodes\":[\"n0\",\"n1\",\"n2\",\"n3\"],\"order\":[\"n0\",\"n1\",\"n2\",\"n3\"],\"edges\":[{\"source\":\"n0\",\"target\":\"n2\"},{\"source\":\"n1\",\"target\":\"n2\"},{\"source\":\"n2\",\"target\":\"n3\"}]}")?
     let result = std.json.decode<Response>(encoded)?
     assert result.ok == true
     assert result.error == ""
+    assert result.node_count == 4
+    assert result.edge_count == 3
+    assert result.forward_edges == 3
+    assert result.backward_edges == 0
+    assert result.max_span == 2
+    assert result.ranking_complete == true
+    assert result.duplicate_edge_count == 0
+    assert result.checked_edges == 3
 }
 
-test "JSON workflow case 2" {
-    let encoded = process_json("{\"nodes\":2,\"edges\":[{\"source\":0,\"target\":1},{\"source\":1,\"target\":0}]}")?
+test "JSON workflow case 2 cycle" {
+    let encoded = process_json("{\"nodes\":[\"n0\",\"n1\"],\"order\":[\"n0\",\"n1\"],\"edges\":[{\"source\":\"n0\",\"target\":\"n1\"},{\"source\":\"n1\",\"target\":\"n0\"}]}")?
     let result = std.json.decode<Response>(encoded)?
     assert result.ok == false
     assert result.error == "cycle"
+    assert result.backward_edges == 1
+    assert result.forward_edges == 1
 }
 
-test "JSON workflow case 3" {
-    let encoded = process_json("{\"nodes\":1,\"edges\":[{\"source\":0,\"target\":1}]}")?
+test "JSON workflow case 3 invalid endpoint" {
+    let encoded = process_json("{\"nodes\":[\"n0\"],\"order\":[\"n0\"],\"edges\":[{\"source\":\"n0\",\"target\":\"n9\"}]}")?
     let result = std.json.decode<Response>(encoded)?
     assert result.ok == false
     assert result.error == "invalid endpoint"
+}
+
+test "valid full chain reports spans" {
+    let encoded = process_json("{\"nodes\":[\"a\",\"b\",\"c\",\"d\"],\"order\":[\"a\",\"b\",\"c\",\"d\"],\"edges\":[{\"source\":\"a\",\"target\":\"b\"},{\"source\":\"b\",\"target\":\"c\"},{\"source\":\"c\",\"target\":\"d\"},{\"source\":\"a\",\"target\":\"d\"}]}")?
+    let result = std.json.decode<Response>(encoded)?
+    assert result.ok == true
+    assert result.error == ""
+    assert result.order[0] == "a"
+    assert result.order[3] == "d"
+    assert result.forward_edges == 4
+    assert result.max_span == 3
+    assert result.checked_edges == 4
+}
+
+test "backward edge rejected" {
+    let encoded = process_json("{\"nodes\":[\"a\",\"b\",\"c\"],\"order\":[\"a\",\"b\",\"c\"],\"edges\":[{\"source\":\"a\",\"target\":\"b\"},{\"source\":\"c\",\"target\":\"a\"}]}")?
+    let result = std.json.decode<Response>(encoded)?
+    assert result.ok == false
+    assert result.error == "cycle"
+    assert result.backward_edges == 1
+    assert result.checked_edges == 2
+}
+
+test "self loop rejected" {
+    let encoded = process_json("{\"nodes\":[\"a\",\"b\"],\"order\":[\"a\",\"b\"],\"edges\":[{\"source\":\"a\",\"target\":\"a\"}]}")?
+    let result = std.json.decode<Response>(encoded)?
+    assert result.ok == false
+    assert result.error == "self loop"
+    assert result.checked_edges == 1
+}
+
+test "unknown node in edge" {
+    let encoded = process_json("{\"nodes\":[\"a\",\"b\"],\"order\":[\"a\",\"b\"],\"edges\":[{\"source\":\"a\",\"target\":\"ghost\"}]}")?
+    let result = std.json.decode<Response>(encoded)?
+    assert result.ok == false
+    assert result.error == "invalid endpoint"
+}
+
+test "unknown node in order" {
+    let encoded = process_json("{\"nodes\":[\"a\",\"b\"],\"order\":[\"a\",\"ghost\"],\"edges\":[]}")?
+    let result = std.json.decode<Response>(encoded)?
+    assert result.ok == false
+    assert result.error == "unknown node in order"
+}
+
+test "duplicate order entry rejected" {
+    let encoded = process_json("{\"nodes\":[\"a\",\"b\"],\"order\":[\"a\",\"a\"],\"edges\":[]}")?
+    let result = std.json.decode<Response>(encoded)?
+    assert result.ok == false
+    assert result.error == "duplicate order entry"
+}
+
+test "missing node from order rejected" {
+    let encoded = process_json("{\"nodes\":[\"a\",\"b\"],\"order\":[\"a\"],\"edges\":[]}")?
+    let result = std.json.decode<Response>(encoded)?
+    assert result.ok == false
+    assert result.error == "missing node from order"
+}
+
+test "blank node name rejected" {
+    let encoded = process_json("{\"nodes\":[\"a\",\"  \"],\"order\":[\"a\",\"  \"],\"edges\":[]}")?
+    let result = std.json.decode<Response>(encoded)?
+    assert result.ok == false
+    assert result.error == "blank node name"
+}
+
+test "duplicate node rejected" {
+    let encoded = process_json("{\"nodes\":[\"a\",\"a\"],\"order\":[\"a\",\"a\"],\"edges\":[]}")?
+    let result = std.json.decode<Response>(encoded)?
+    assert result.ok == false
+    assert result.error == "duplicate node"
+}
+
+test "duplicate edges counted" {
+    let encoded = process_json("{\"nodes\":[\"a\",\"b\",\"c\"],\"order\":[\"a\",\"b\",\"c\"],\"edges\":[{\"source\":\"a\",\"target\":\"b\"},{\"source\":\"a\",\"target\":\"b\"},{\"source\":\"b\",\"target\":\"c\"}]}")?
+    let result = std.json.decode<Response>(encoded)?
+    assert result.ok == true
+    assert result.edge_count == 3
+    assert result.forward_edges == 3
+    assert result.duplicate_edge_count == 1
+    assert result.checked_edges == 3
+}
+
+test "max span picks widest forward edge" {
+    let encoded = process_json("{\"nodes\":[\"a\",\"b\",\"c\",\"d\",\"e\"],\"order\":[\"a\",\"b\",\"c\",\"d\",\"e\"],\"edges\":[{\"source\":\"a\",\"target\":\"e\"},{\"source\":\"b\",\"target\":\"c\"}]}")?
+    let result = std.json.decode<Response>(encoded)?
+    assert result.ok == true
+    assert result.max_span == 4
+}
+
+test "empty edges accepted" {
+    let encoded = process_json("{\"nodes\":[\"a\",\"b\"],\"order\":[\"b\",\"a\"],\"edges\":[]}")?
+    let result = std.json.decode<Response>(encoded)?
+    assert result.ok == true
+    assert result.error == ""
+    assert result.order[0] == "b"
+    assert result.forward_edges == 0
+    assert result.backward_edges == 0
+    assert result.max_span == 0
+    assert result.ranking_complete == true
+    assert result.checked_edges == 0
+}
+
+test "determinism repeated encoding" {
+    let input = "{\"nodes\":[\"a\",\"b\",\"c\"],\"order\":[\"a\",\"b\",\"c\"],\"edges\":[{\"source\":\"a\",\"target\":\"c\"}]}"
+    let first = process_json(input)?
+    let second = process_json(input)?
+    assert first == second
+}
+
+test "4096 edges accepted" {
+    let nodes: Vec<str> = []
+    let order: Vec<str> = []
+    for i in 0..4096 {
+        nodes.push("n$i")
+        order.push("n$i")
+    }
+    let edges: Vec<Edge> = []
+    for i in 0..4095 {
+        edges.push(Edge { source: "n$i", target: "n${i + 1}" })
+    }
+    edges.push(Edge { source: "n0", target: "n1" })
+    let result = plan(Request { nodes: move nodes, edges: move edges, order: move order })
+    assert result.ok == true
+    assert result.edge_count == 4096
+    assert result.forward_edges == 4096
+    assert result.backward_edges == 0
+    assert result.duplicate_edge_count == 1
+    assert result.max_span == 1
+    assert result.checked_edges == 4096
+}
+
+test "4097 edges rejected" {
+    let edges: Vec<Edge> = []
+    for i in 0..4097 {
+        edges.push(Edge { source: "a", target: "b" })
+    }
+    let result = plan(Request { nodes: ["a", "b"], edges: move edges, order: ["a", "b"] })
+    assert result.ok == false
+    assert result.error == "graph limit"
+    assert result.edge_count == 4097
+}
+
+test "4097 nodes rejected" {
+    let nodes: Vec<str> = []
+    let order: Vec<str> = []
+    for i in 0..4097 {
+        nodes.push("n$i")
+        order.push("n$i")
+    }
+    let result = plan(Request { nodes: move nodes, edges: [], order: move order })
+    assert result.ok == false
+    assert result.error == "graph limit"
+    assert result.node_count == 4097
 }

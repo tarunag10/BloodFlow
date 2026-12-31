@@ -1,19 +1,30 @@
 [
   {
     "input": {
-      "nodes": 4,
+      "nodes": [
+        "n0",
+        "n1",
+        "n2",
+        "n3"
+      ],
+      "order": [
+        "n0",
+        "n1",
+        "n2",
+        "n3"
+      ],
       "edges": [
         {
-          "source": 0,
-          "target": 2
+          "source": "n0",
+          "target": "n2"
         },
         {
-          "source": 1,
-          "target": 2
+          "source": "n1",
+          "target": "n2"
         },
         {
-          "source": 2,
-          "target": 3
+          "source": "n2",
+          "target": "n3"
         }
       ]
     },
@@ -21,47 +32,468 @@
       "ok": true,
       "error": "",
       "order": [
-        0,
-        1,
-        2,
-        3
-      ]
+        "n0",
+        "n1",
+        "n2",
+        "n3"
+      ],
+      "node_count": 4,
+      "edge_count": 3,
+      "forward_edges": 3,
+      "backward_edges": 0,
+      "max_span": 2,
+      "ranking_complete": true,
+      "duplicate_edge_count": 0,
+      "checked_edges": 3
     }
   },
   {
     "input": {
-      "nodes": 2,
+      "nodes": [
+        "n0",
+        "n1"
+      ],
+      "order": [
+        "n0",
+        "n1"
+      ],
       "edges": [
         {
-          "source": 0,
-          "target": 1
+          "source": "n0",
+          "target": "n1"
         },
         {
-          "source": 1,
-          "target": 0
+          "source": "n1",
+          "target": "n0"
         }
       ]
     },
     "expected": {
       "ok": false,
       "error": "cycle",
-      "order": []
+      "order": [],
+      "node_count": 2,
+      "edge_count": 2,
+      "forward_edges": 1,
+      "backward_edges": 1,
+      "max_span": 1,
+      "ranking_complete": true,
+      "duplicate_edge_count": 0,
+      "checked_edges": 2
     }
   },
   {
     "input": {
-      "nodes": 1,
+      "nodes": [
+        "n0"
+      ],
+      "order": [
+        "n0"
+      ],
       "edges": [
         {
-          "source": 0,
-          "target": 1
+          "source": "n0",
+          "target": "n9"
         }
       ]
     },
     "expected": {
       "ok": false,
       "error": "invalid endpoint",
-      "order": []
+      "order": [],
+      "node_count": 1,
+      "edge_count": 1,
+      "forward_edges": 0,
+      "backward_edges": 0,
+      "max_span": 0,
+      "ranking_complete": true,
+      "duplicate_edge_count": 0,
+      "checked_edges": 1
+    }
+  },
+  {
+    "input": {
+      "nodes": [
+        "a",
+        "b"
+      ],
+      "order": [
+        "a",
+        "b"
+      ],
+      "edges": [
+        {
+          "source": "a",
+          "target": "a"
+        }
+      ]
+    },
+    "expected": {
+      "ok": false,
+      "error": "self loop",
+      "order": [],
+      "node_count": 2,
+      "edge_count": 1,
+      "forward_edges": 0,
+      "backward_edges": 0,
+      "max_span": 0,
+      "ranking_complete": true,
+      "duplicate_edge_count": 0,
+      "checked_edges": 1
+    }
+  },
+  {
+    "input": {
+      "nodes": [
+        "a",
+        "b"
+      ],
+      "order": [
+        "a",
+        "ghost"
+      ],
+      "edges": []
+    },
+    "expected": {
+      "ok": false,
+      "error": "unknown node in order",
+      "order": [],
+      "node_count": 2,
+      "edge_count": 0,
+      "forward_edges": 0,
+      "backward_edges": 0,
+      "max_span": 0,
+      "ranking_complete": false,
+      "duplicate_edge_count": 0,
+      "checked_edges": 0
+    }
+  },
+  {
+    "input": {
+      "nodes": [
+        "a",
+        "b"
+      ],
+      "order": [
+        "a",
+        "a"
+      ],
+      "edges": []
+    },
+    "expected": {
+      "ok": false,
+      "error": "duplicate order entry",
+      "order": [],
+      "node_count": 2,
+      "edge_count": 0,
+      "forward_edges": 0,
+      "backward_edges": 0,
+      "max_span": 0,
+      "ranking_complete": false,
+      "duplicate_edge_count": 0,
+      "checked_edges": 0
+    }
+  },
+  {
+    "input": {
+      "nodes": [
+        "a",
+        "b"
+      ],
+      "order": [
+        "a"
+      ],
+      "edges": []
+    },
+    "expected": {
+      "ok": false,
+      "error": "missing node from order",
+      "order": [],
+      "node_count": 2,
+      "edge_count": 0,
+      "forward_edges": 0,
+      "backward_edges": 0,
+      "max_span": 0,
+      "ranking_complete": false,
+      "duplicate_edge_count": 0,
+      "checked_edges": 0
+    }
+  },
+  {
+    "input": {
+      "nodes": [
+        "a",
+        "b",
+        "c"
+      ],
+      "order": [
+        "a",
+        "b",
+        "c"
+      ],
+      "edges": [
+        {
+          "source": "a",
+          "target": "b"
+        },
+        {
+          "source": "a",
+          "target": "b"
+        },
+        {
+          "source": "b",
+          "target": "c"
+        }
+      ]
+    },
+    "expected": {
+      "ok": true,
+      "error": "",
+      "order": [
+        "a",
+        "b",
+        "c"
+      ],
+      "node_count": 3,
+      "edge_count": 3,
+      "forward_edges": 3,
+      "backward_edges": 0,
+      "max_span": 1,
+      "ranking_complete": true,
+      "duplicate_edge_count": 1,
+      "checked_edges": 3
+    }
+  },
+  {
+    "input": {
+      "nodes": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e"
+      ],
+      "order": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e"
+      ],
+      "edges": [
+        {
+          "source": "a",
+          "target": "e"
+        },
+        {
+          "source": "b",
+          "target": "c"
+        }
+      ]
+    },
+    "expected": {
+      "ok": true,
+      "error": "",
+      "order": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e"
+      ],
+      "node_count": 5,
+      "edge_count": 2,
+      "forward_edges": 2,
+      "backward_edges": 0,
+      "max_span": 4,
+      "ranking_complete": true,
+      "duplicate_edge_count": 0,
+      "checked_edges": 2
+    }
+  },
+  {
+    "input": {
+      "nodes": [
+        "a",
+        "b"
+      ],
+      "order": [
+        "b",
+        "a"
+      ],
+      "edges": []
+    },
+    "expected": {
+      "ok": true,
+      "error": "",
+      "order": [
+        "b",
+        "a"
+      ],
+      "node_count": 2,
+      "edge_count": 0,
+      "forward_edges": 0,
+      "backward_edges": 0,
+      "max_span": 0,
+      "ranking_complete": true,
+      "duplicate_edge_count": 0,
+      "checked_edges": 0
+    }
+  },
+  {
+    "input": {
+      "nodes": [
+        "a",
+        "  "
+      ],
+      "order": [
+        "a",
+        "  "
+      ],
+      "edges": []
+    },
+    "expected": {
+      "ok": false,
+      "error": "blank node name",
+      "order": [],
+      "node_count": 2,
+      "edge_count": 0,
+      "forward_edges": 0,
+      "backward_edges": 0,
+      "max_span": 0,
+      "ranking_complete": false,
+      "duplicate_edge_count": 0,
+      "checked_edges": 0
+    }
+  },
+  {
+    "input": {
+      "nodes": [
+        "a",
+        "a"
+      ],
+      "order": [
+        "a",
+        "a"
+      ],
+      "edges": []
+    },
+    "expected": {
+      "ok": false,
+      "error": "duplicate node",
+      "order": [],
+      "node_count": 2,
+      "edge_count": 0,
+      "forward_edges": 0,
+      "backward_edges": 0,
+      "max_span": 0,
+      "ranking_complete": false,
+      "duplicate_edge_count": 0,
+      "checked_edges": 0
+    }
+  },
+  {
+    "input": {
+      "nodes": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "order": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "edges": [
+        {
+          "source": "a",
+          "target": "b"
+        },
+        {
+          "source": "b",
+          "target": "c"
+        },
+        {
+          "source": "c",
+          "target": "d"
+        },
+        {
+          "source": "a",
+          "target": "d"
+        }
+      ]
+    },
+    "expected": {
+      "ok": true,
+      "error": "",
+      "order": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "node_count": 4,
+      "edge_count": 4,
+      "forward_edges": 4,
+      "backward_edges": 0,
+      "max_span": 3,
+      "ranking_complete": true,
+      "duplicate_edge_count": 0,
+      "checked_edges": 4
+    }
+  },
+  {
+    "input": {
+      "nodes": [
+        "fetch",
+        "build",
+        "test",
+        "deploy"
+      ],
+      "order": [
+        "fetch",
+        "build",
+        "test",
+        "deploy"
+      ],
+      "edges": [
+        {
+          "source": "fetch",
+          "target": "test"
+        },
+        {
+          "source": "build",
+          "target": "test"
+        },
+        {
+          "source": "test",
+          "target": "deploy"
+        },
+        {
+          "source": "fetch",
+          "target": "test"
+        }
+      ]
+    },
+    "expected": {
+      "ok": true,
+      "error": "",
+      "order": [
+        "fetch",
+        "build",
+        "test",
+        "deploy"
+      ],
+      "node_count": 4,
+      "edge_count": 4,
+      "forward_edges": 4,
+      "backward_edges": 0,
+      "max_span": 2,
+      "ranking_complete": true,
+      "duplicate_edge_count": 1,
+      "checked_edges": 4
     }
   }
 ]

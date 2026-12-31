@@ -1,52 +1,96 @@
 namespace blood_flow
 
-@derive(Copy, std.Json)
+@derive(std.Json)
 pub struct Edge {
-    pub source: u64
-    pub target: u64
+    pub source: str
+    pub target: str
 }
+
 @derive(std.Json)
 pub struct Request {
-    pub nodes: u64
+    pub nodes: Vec<str>
     pub edges: Vec<Edge>
+    pub order: Vec<str>
 }
+
 @derive(std.Json)
 pub struct Response {
     pub ok: bool
     pub error: str
-    pub order: Vec<u64>
+    pub order: Vec<str>
+    pub node_count: u64
+    pub edge_count: u64
+    pub forward_edges: u64
+    pub backward_edges: u64
+    pub max_span: u64
+    pub ranking_complete: bool
+    pub duplicate_edge_count: u64
+    pub checked_edges: u64
 }
 
-priv fn bad(message: str) -> Response { Response { ok: false, error: message.clone(), order: [] } }
+pub const MAX_NODES: u64 = 4096
+pub const MAX_EDGES: u64 = 4096
+
+priv fn bad_counts(message: str, node_count: u64, edge_count: u64) -> Response {
+    Response { ok: false, error: message.clone(), order: [], node_count, edge_count, forward_edges: 0, backward_edges: 0, max_span: 0, ranking_complete: false, duplicate_edge_count: 0, checked_edges: 0 }
+}
+
+priv fn bad_stats(message: str, node_count: u64, edge_count: u64, forward_edges: u64, backward_edges: u64, max_span: u64, ranking_complete: bool, duplicate_edge_count: u64, checked_edges: u64) -> Response {
+    Response { ok: false, error: message.clone(), order: [], node_count, edge_count, forward_edges, backward_edges, max_span, ranking_complete, duplicate_edge_count, checked_edges }
+}
+
 pub fn plan(req: Request) -> Response {
-    if req.nodes > 512 || req.edges.len() > 4096 { return bad("graph limit") }
-    let degrees: Vec<u64> = Vec.filled(req.nodes, 0)
-    let emitted: Vec<bool> = Vec.filled(req.nodes, false)
-    let order: Vec<u64> = []
-    for i in 0..req.edges.len() {
-        let s = req.edges[i].source
-        let t = req.edges[i].target
-        if !bloodworks.valid_span(s, 1, req.nodes) || !bloodworks.valid_span(t, 1, req.nodes) { return bad("invalid endpoint") }
-        degrees[t] = degrees[t] + 1
+    let n = req.nodes.len()
+    let e = req.edges.len()
+    if n > MAX_NODES || e > MAX_EDGES { return bad_counts("graph limit", n, e) }
+    let positions: std.Map<str, u64> = Map.new()
+    for i in 0..n {
+        let name = req.nodes[i]
+        if name.trim().is_empty() { return bad_counts("blank node name", n, e) }
+        if positions.contains(name.clone()) { return bad_counts("duplicate node", n, e) }
+        positions.insert(name.clone(), i)
     }
-    while order.len() < req.nodes {
-        let next: u64 = req.nodes
-        for n in 0..req.nodes {
-            if !emitted[n] && degrees[n] == 0 { next = n
-                break
-            }
+    let seen: std.Map<str, bool> = Map.new()
+    for i in 0..req.order.len() {
+        let name = req.order[i]
+        if !positions.contains(name.clone()) { return bad_counts("unknown node in order", n, e) }
+        if seen.contains(name.clone()) { return bad_counts("duplicate order entry", n, e) }
+        seen.insert(name.clone(), true)
+    }
+    if req.order.len() != n { return bad_counts("missing node from order", n, e) }
+    let rank: std.Map<str, u64> = Map.new()
+    for i in 0..req.order.len() {
+        rank.insert(req.order[i].clone(), i)
+    }
+    let edge_seen: std.Map<str, bool> = Map.new()
+    let forward: u64 = 0
+    let backward: u64 = 0
+    let max_span: u64 = 0
+    let duplicates: u64 = 0
+    let checked: u64 = 0
+    for i in 0..e {
+        checked += 1
+        let source = req.edges[i].source
+        let target = req.edges[i].target
+        let .Some(sp) = rank.get_cloned_str(source) else { return bad_stats("invalid endpoint", n, e, forward, backward, max_span, true, duplicates, checked) }
+        let .Some(tp) = rank.get_cloned_str(target) else { return bad_stats("invalid endpoint", n, e, forward, backward, max_span, true, duplicates, checked) }
+        if source == target { return bad_stats("self loop", n, e, forward, backward, max_span, true, duplicates, checked) }
+        let key = "${source.len()}:$source$target"
+        if edge_seen.contains(key.clone()) {
+            duplicates += 1
+        } else {
+            edge_seen.insert(key.clone(), true)
         }
-        if next == req.nodes { return bad("cycle") }
-        emitted[next] = true
-        order.push(next)
-        for i in 0..req.edges.len() {
-            if req.edges[i].source == next {
-                let target = req.edges[i].target
-                degrees[target] = degrees[target] - 1
-            }
+        if tp > sp {
+            forward += 1
+            let span = tp - sp
+            if span > max_span { max_span = span }
+        } else {
+            backward += 1
         }
     }
-    Response { ok: true, error: "", order: move order }
+    if backward > 0 { return bad_stats("cycle", n, e, forward, backward, max_span, true, duplicates, checked) }
+    Response { ok: true, error: "", order: req.order.clone(), node_count: n, edge_count: e, forward_edges: forward, backward_edges: 0, max_span, ranking_complete: true, duplicate_edge_count: duplicates, checked_edges: checked }
 }
 
 pub fn process_json(text: str) -> str fails { std.json.Bad } {
@@ -57,7 +101,7 @@ pub fn process_json(text: str) -> str fails { std.json.Bad } {
 pub fn bench_workflow(mut b: std.perf.Bencher) -> u64 {
     let count: u64 = 0
     while b.step() {
-        let result = process_json("{\"nodes\":4,\"edges\":[{\"source\":0,\"target\":2},{\"source\":1,\"target\":2},{\"source\":2,\"target\":3}]}") ?? ""
+        let result = process_json("{\"nodes\":[\"fetch\",\"build\",\"test\",\"deploy\"],\"order\":[\"fetch\",\"build\",\"test\",\"deploy\"],\"edges\":[{\"source\":\"fetch\",\"target\":\"test\"},{\"source\":\"build\",\"target\":\"test\"},{\"source\":\"test\",\"target\":\"deploy\"}]}") ?? ""
         count = count.wrapping_add(result.len().black_box())
     }
     count

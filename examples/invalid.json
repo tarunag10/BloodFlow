@@ -1,0 +1,8 @@
+{
+  "nodes": ["fetch", "build", "test", "deploy"],
+  "order": ["fetch", "build", "test", "deploy"],
+  "edges": [
+    { "source": "fetch", "target": "test" },
+    { "source": "deploy", "target": "build" }
+  ]
+}

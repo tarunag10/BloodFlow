@@ -1,0 +1,120 @@
+namespace flow_desktop
+
+@derive(std.Json)
+pub struct Edge {
+    pub source: str
+    pub target: str
+}
+
+@derive(std.Json)
+pub struct Request {
+    pub nodes: Vec<str>
+    pub edges: Vec<Edge>
+    pub order: Vec<str>
+}
+
+@derive(std.Json)
+pub struct Response {
+    pub ok: bool
+    pub error: str
+    pub order: Vec<str>
+    pub node_count: u64
+    pub edge_count: u64
+    pub forward_edges: u64
+    pub backward_edges: u64
+    pub max_span: u64
+    pub ranking_complete: bool
+    pub duplicate_edge_count: u64
+    pub checked_edges: u64
+}
+
+pub const MAX_NODES: u64 = 4096
+pub const MAX_EDGES: u64 = 4096
+pub const MAX_INPUT_BYTES: u64 = 1048576
+pub const SAMPLE: str = "{\"nodes\":[\"fetch\",\"build\",\"test\",\"deploy\"],\"order\":[\"fetch\",\"build\",\"test\",\"deploy\"],\"edges\":[{\"source\":\"fetch\",\"target\":\"test\"},{\"source\":\"build\",\"target\":\"test\"},{\"source\":\"test\",\"target\":\"deploy\"}]}"
+
+@derive(Eq)
+pub struct Summary {
+    pub status: str
+    pub nodes_line: str
+    pub edges_line: str
+    pub forward_line: str
+    pub backward_line: str
+    pub span_line: str
+}
+
+priv fn bad_counts(message: str, node_count: u64, edge_count: u64) -> Response {
+    Response { ok: false, error: message.clone(), order: [], node_count, edge_count, forward_edges: 0, backward_edges: 0, max_span: 0, ranking_complete: false, duplicate_edge_count: 0, checked_edges: 0 }
+}
+
+priv fn bad_stats(message: str, node_count: u64, edge_count: u64, forward_edges: u64, backward_edges: u64, max_span: u64, ranking_complete: bool, duplicate_edge_count: u64, checked_edges: u64) -> Response {
+    Response { ok: false, error: message.clone(), order: [], node_count, edge_count, forward_edges, backward_edges, max_span, ranking_complete, duplicate_edge_count, checked_edges }
+}
+
+pub fn plan(req: Request) -> Response {
+    let n = req.nodes.len()
+    let e = req.edges.len()
+    if n > MAX_NODES || e > MAX_EDGES { return bad_counts("graph limit", n, e) }
+    let positions: std.Map<str, u64> = Map.new()
+    for i in 0..n {
+        let name = req.nodes[i]
+        if name.trim().is_empty() { return bad_counts("blank node name", n, e) }
+        if positions.contains(name.clone()) { return bad_counts("duplicate node", n, e) }
+        positions.insert(name.clone(), i)
+    }
+    let seen: std.Map<str, bool> = Map.new()
+    for i in 0..req.order.len() {
+        let name = req.order[i]
+        if !positions.contains(name.clone()) { return bad_counts("unknown node in order", n, e) }
+        if seen.contains(name.clone()) { return bad_counts("duplicate order entry", n, e) }
+        seen.insert(name.clone(), true)
+    }
+    if req.order.len() != n { return bad_counts("missing node from order", n, e) }
+    let rank: std.Map<str, u64> = Map.new()
+    for i in 0..req.order.len() {
+        rank.insert(req.order[i].clone(), i)
+    }
+    let edge_seen: std.Map<str, bool> = Map.new()
+    let forward: u64 = 0
+    let backward: u64 = 0
+    let max_span: u64 = 0
+    let duplicates: u64 = 0
+    let checked: u64 = 0
+    for i in 0..e {
+        checked += 1
+        let source = req.edges[i].source
+        let target = req.edges[i].target
+        let .Some(sp) = rank.get_cloned_str(source) else { return bad_stats("invalid endpoint", n, e, forward, backward, max_span, true, duplicates, checked) }
+        let .Some(tp) = rank.get_cloned_str(target) else { return bad_stats("invalid endpoint", n, e, forward, backward, max_span, true, duplicates, checked) }
+        if source == target { return bad_stats("self loop", n, e, forward, backward, max_span, true, duplicates, checked) }
+        let key = "${source.len()}:$source$target"
+        if edge_seen.contains(key.clone()) {
+            duplicates += 1
+        } else {
+            edge_seen.insert(key.clone(), true)
+        }
+        if tp > sp {
+            forward += 1
+            let span = tp - sp
+            if span > max_span { max_span = span }
+        } else {
+            backward += 1
+        }
+    }
+    if backward > 0 { return bad_stats("cycle", n, e, forward, backward, max_span, true, duplicates, checked) }
+    Response { ok: true, error: "", order: req.order.clone(), node_count: n, edge_count: e, forward_edges: forward, backward_edges: 0, max_span, ranking_complete: true, duplicate_edge_count: duplicates, checked_edges: checked }
+}
+
+priv fn failed(message: str) -> Summary {
+    Summary { status: message.clone(), nodes_line: "Nodes: -", edges_line: "Edges: -", forward_line: "Forward edges: -", backward_line: "Backward edges: -", span_line: "Max span: -" }
+}
+
+pub fn analyze_summary(input: str) -> Summary {
+    if input.len() > MAX_INPUT_BYTES { return failed("Input exceeds 1 MiB") }
+    let req = std.json.decode<Request>(input) catch {
+        std.json.Bad { .. } => return failed("Invalid JSON")
+    }
+    let result = plan(req)
+    if !result.ok { return failed(result.error) }
+    Summary { status: "Ranking valid: ${result.node_count} nodes, ${result.edge_count} edges", nodes_line: "Nodes: ${result.node_count}", edges_line: "Edges: ${result.edge_count}", forward_line: "Forward edges: ${result.forward_edges}", backward_line: "Backward edges: ${result.backward_edges}", span_line: "Max span: ${result.max_span}" }
+}

@@ -1,19 +1,25 @@
 namespace flow_desktop
 
 @derive(Eq)
-enum Msg { Edit(str), Analyze, Clear }
+enum Msg { Edit(str), Analyze, LoadSample, Clear }
 
 struct State {
-    input: str = "{\"steps\":[{\"operation\":\"constant\",\"value\":3,\"inputs\":[]},{\"operation\":\"constant\",\"value\":4,\"inputs\":[]},{\"operation\":\"sum\",\"value\":0,\"inputs\":[0,1]}]}"
-    result: str = "Ready"
+    input: str = "{\"nodes\":[\"fetch\",\"build\",\"test\",\"deploy\"],\"order\":[\"fetch\",\"build\",\"test\",\"deploy\"],\"edges\":[{\"source\":\"fetch\",\"target\":\"test\"},{\"source\":\"build\",\"target\":\"test\"},{\"source\":\"test\",\"target\":\"deploy\"}]}"
+    status: str = "Ready"
+    nodes_line: str = "Nodes: -"
+    edges_line: str = "Edges: -"
+    forward_line: str = "Forward edges: -"
+    backward_line: str = "Backward edges: -"
+    span_line: str = "Max span: -"
 }
 
-fn analyze(input: str) -> str {
-    if input.len() > 1048576 { return "Input exceeds 1 MiB" }
-    let encoded = execute_json(input) ?? ""
-    let result = std.json.decode<ExecutionResult>(encoded) catch { std.json.Bad { .. } => return "Invalid JSON" }
-    if !result.ok { return result.error.clone() }
-    std.json.encode(result)
+fn reset_lines(mut s: State) {
+    s.status = "Ready"
+    s.nodes_line = "Nodes: -"
+    s.edges_line = "Edges: -"
+    s.forward_line = "Forward edges: -"
+    s.backward_line = "Backward edges: -"
+    s.span_line = "Max span: -"
 }
 
 fn draw(s: State, mut v: ui.View<Msg>) {
@@ -23,38 +29,52 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let result_style = v.style(ui.Style { bg: .Some(t.surface), pad: ui.Insets.all(16.0), radius: 10.0 })
     v.col("root", ui.Box { h: .Fill, gap: 16.0, style: root }) { mut v =>
         v.text("title", "BloodFlow", title)
-        v.label("Arithmetic dependency workflow executor")
-        v.field("input", "Execution JSON", s.input, ui.FieldSpec { h: .Fixed(42.0) }) { move value => .Edit(move value) }
+        v.label("Validate workflow dependency edges against an established topological ranking")
+        v.field("input", "Workflow JSON", s.input, ui.FieldSpec { h: .Fixed(42.0) }) { move value => .Edit(move value) }
         v.row("actions", ui.Box { gap: 8.0 }) { mut v =>
-            v.button("analyze", "Execute workflow", .Analyze)
+            v.button("analyze", "Analyze", .Analyze)
+            v.button("load_sample", "Load sample", .LoadSample)
             v.button("clear", "Clear", .Clear)
         }
-        v.col("result", ui.Box { style: result_style, gap: 8.0 }) { mut v =>
+        v.col("summary", ui.Box { style: result_style, gap: 8.0 }) { mut v =>
             v.label("Summary")
-            v.label(s.result)
+            v.label(s.status)
+            v.label(s.nodes_line)
+            v.label(s.edges_line)
+            v.label(s.forward_line)
+            v.label(s.backward_line)
+            v.label(s.span_line)
         }
     }
 }
 
 fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
     match msg {
-        .Edit(value) => { s.input = value.clone(); s.result = "Ready" }
-        .Analyze => s.result = analyze(s.input)
-        .Clear => { s.input = ""; s.result = "Ready" }
+        .Edit(value) => { s.input = value.clone(); reset_lines(mut s) }
+        .Analyze => {
+            let r = analyze_summary(s.input)
+            s.status = r.status.clone()
+            s.nodes_line = r.nodes_line.clone()
+            s.edges_line = r.edges_line.clone()
+            s.forward_line = r.forward_line.clone()
+            s.backward_line = r.backward_line.clone()
+            s.span_line = r.span_line.clone()
+        }
+        .LoadSample => { s.input = SAMPLE.clone(); reset_lines(mut s) }
+        .Clear => { s.input = ""; reset_lines(mut s) }
     }
     move cmds
 }
 
 pub fn main() -> u8 {
-    provide { ui.WindowHost } { ui.run("BloodFlow", 720.0, 340.0, State {}, draw, on) }
+    provide { ui.WindowHost } { ui.run("BloodFlow", 720.0, 520.0, State {}, draw, on) }
 }
 
 pub fn bench_desktop_action(mut b: std.perf.Bencher) -> u64 {
     let count: u64 = 0
-    let s = State {}
     while b.step() {
-        let result = analyze(s.input)
-        count = count.wrapping_add(result.len().black_box())
+        let result = analyze_summary(SAMPLE)
+        count = count.wrapping_add(result.status.len().black_box())
     }
     count
 }

@@ -1,0 +1,345 @@
+[
+  {
+    "id": "eval-01-linear-chain",
+    "input": "{\"nodes\":[\"draft\",\"review\",\"approve\",\"publish\"],\"order\":[\"draft\",\"review\",\"approve\",\"publish\"],\"edges\":[{\"source\":\"draft\",\"target\":\"review\"},{\"source\":\"review\",\"target\":\"approve\"},{\"source\":\"approve\",\"target\":\"publish\"}]}",
+    "expected": {
+      "ok": true,
+      "error": "",
+      "order": [
+        "draft",
+        "review",
+        "approve",
+        "publish"
+      ],
+      "node_count": 4,
+      "edge_count": 3,
+      "forward_edges": 3,
+      "backward_edges": 0,
+      "max_span": 1,
+      "ranking_complete": true,
+      "duplicate_edge_count": 0,
+      "checked_edges": 3
+    }
+  },
+  {
+    "id": "eval-02-diamond",
+    "input": "{\"nodes\":[\"plan\",\"design\",\"code\",\"test\",\"ship\"],\"order\":[\"plan\",\"design\",\"code\",\"test\",\"ship\"],\"edges\":[{\"source\":\"plan\",\"target\":\"design\"},{\"source\":\"design\",\"target\":\"code\"},{\"source\":\"design\",\"target\":\"test\"},{\"source\":\"code\",\"target\":\"ship\"},{\"source\":\"test\",\"target\":\"ship\"}]}",
+    "expected": {
+      "ok": true,
+      "error": "",
+      "order": [
+        "plan",
+        "design",
+        "code",
+        "test",
+        "ship"
+      ],
+      "node_count": 5,
+      "edge_count": 5,
+      "forward_edges": 5,
+      "backward_edges": 0,
+      "max_span": 2,
+      "ranking_complete": true,
+      "duplicate_edge_count": 0,
+      "checked_edges": 5
+    }
+  },
+  {
+    "id": "eval-03-diamond-wide-span",
+    "input": "{\"nodes\":[\"plan\",\"design\",\"code\",\"test\",\"ship\"],\"order\":[\"plan\",\"design\",\"code\",\"test\",\"ship\"],\"edges\":[{\"source\":\"plan\",\"target\":\"ship\"},{\"source\":\"plan\",\"target\":\"code\"},{\"source\":\"code\",\"target\":\"test\"}]}",
+    "expected": {
+      "ok": true,
+      "error": "",
+      "order": [
+        "plan",
+        "design",
+        "code",
+        "test",
+        "ship"
+      ],
+      "node_count": 5,
+      "edge_count": 3,
+      "forward_edges": 3,
+      "backward_edges": 0,
+      "max_span": 4,
+      "ranking_complete": true,
+      "duplicate_edge_count": 0,
+      "checked_edges": 3
+    }
+  },
+  {
+    "id": "eval-04-permuted-order",
+    "input": "{\"nodes\":[\"z\",\"y\",\"x\"],\"order\":[\"x\",\"z\",\"y\"],\"edges\":[{\"source\":\"x\",\"target\":\"z\"},{\"source\":\"z\",\"target\":\"y\"}]}",
+    "expected": {
+      "ok": true,
+      "error": "",
+      "order": [
+        "x",
+        "z",
+        "y"
+      ],
+      "node_count": 3,
+      "edge_count": 2,
+      "forward_edges": 2,
+      "backward_edges": 0,
+      "max_span": 1,
+      "ranking_complete": true,
+      "duplicate_edge_count": 0,
+      "checked_edges": 2
+    }
+  },
+  {
+    "id": "eval-05-backward-edge",
+    "input": "{\"nodes\":[\"ingest\",\"transform\",\"load\"],\"order\":[\"ingest\",\"transform\",\"load\"],\"edges\":[{\"source\":\"ingest\",\"target\":\"transform\"},{\"source\":\"load\",\"target\":\"transform\"}]}",
+    "expected": {
+      "ok": false,
+      "error": "cycle",
+      "order": [],
+      "node_count": 3,
+      "edge_count": 2,
+      "forward_edges": 1,
+      "backward_edges": 1,
+      "max_span": 1,
+      "ranking_complete": true,
+      "duplicate_edge_count": 0,
+      "checked_edges": 2
+    }
+  },
+  {
+    "id": "eval-06-self-loop",
+    "input": "{\"nodes\":[\"start\",\"finish\"],\"order\":[\"start\",\"finish\"],\"edges\":[{\"source\":\"finish\",\"target\":\"finish\"}]}",
+    "expected": {
+      "ok": false,
+      "error": "self loop",
+      "order": [],
+      "node_count": 2,
+      "edge_count": 1,
+      "forward_edges": 0,
+      "backward_edges": 0,
+      "max_span": 0,
+      "ranking_complete": true,
+      "duplicate_edge_count": 0,
+      "checked_edges": 1
+    }
+  },
+  {
+    "id": "eval-07-unknown-edge-source",
+    "input": "{\"nodes\":[\"a\",\"b\"],\"order\":[\"a\",\"b\"],\"edges\":[{\"source\":\"ghost\",\"target\":\"b\"}]}",
+    "expected": {
+      "ok": false,
+      "error": "invalid endpoint",
+      "order": [],
+      "node_count": 2,
+      "edge_count": 1,
+      "forward_edges": 0,
+      "backward_edges": 0,
+      "max_span": 0,
+      "ranking_complete": true,
+      "duplicate_edge_count": 0,
+      "checked_edges": 1
+    }
+  },
+  {
+    "id": "eval-08-unknown-edge-target",
+    "input": "{\"nodes\":[\"a\",\"b\"],\"order\":[\"a\",\"b\"],\"edges\":[{\"source\":\"a\",\"target\":\"ghost\"}]}",
+    "expected": {
+      "ok": false,
+      "error": "invalid endpoint",
+      "order": [],
+      "node_count": 2,
+      "edge_count": 1,
+      "forward_edges": 0,
+      "backward_edges": 0,
+      "max_span": 0,
+      "ranking_complete": true,
+      "duplicate_edge_count": 0,
+      "checked_edges": 1
+    }
+  },
+  {
+    "id": "eval-09-unknown-order-node",
+    "input": "{\"nodes\":[\"a\",\"b\",\"c\"],\"order\":[\"a\",\"b\",\"phantom\"],\"edges\":[]}",
+    "expected": {
+      "ok": false,
+      "error": "unknown node in order",
+      "order": [],
+      "node_count": 3,
+      "edge_count": 0,
+      "forward_edges": 0,
+      "backward_edges": 0,
+      "max_span": 0,
+      "ranking_complete": false,
+      "duplicate_edge_count": 0,
+      "checked_edges": 0
+    }
+  },
+  {
+    "id": "eval-10-duplicate-order-entry",
+    "input": "{\"nodes\":[\"a\",\"b\",\"c\"],\"order\":[\"a\",\"c\",\"c\"],\"edges\":[]}",
+    "expected": {
+      "ok": false,
+      "error": "duplicate order entry",
+      "order": [],
+      "node_count": 3,
+      "edge_count": 0,
+      "forward_edges": 0,
+      "backward_edges": 0,
+      "max_span": 0,
+      "ranking_complete": false,
+      "duplicate_edge_count": 0,
+      "checked_edges": 0
+    }
+  },
+  {
+    "id": "eval-11-missing-order-node",
+    "input": "{\"nodes\":[\"a\",\"b\",\"c\"],\"order\":[\"a\",\"c\"],\"edges\":[]}",
+    "expected": {
+      "ok": false,
+      "error": "missing node from order",
+      "order": [],
+      "node_count": 3,
+      "edge_count": 0,
+      "forward_edges": 0,
+      "backward_edges": 0,
+      "max_span": 0,
+      "ranking_complete": false,
+      "duplicate_edge_count": 0,
+      "checked_edges": 0
+    }
+  },
+  {
+    "id": "eval-12-duplicate-edges",
+    "input": "{\"nodes\":[\"one\",\"two\",\"three\"],\"order\":[\"one\",\"two\",\"three\"],\"edges\":[{\"source\":\"one\",\"target\":\"two\"},{\"source\":\"one\",\"target\":\"two\"},{\"source\":\"one\",\"target\":\"two\"},{\"source\":\"two\",\"target\":\"three\"}]}",
+    "expected": {
+      "ok": true,
+      "error": "",
+      "order": [
+        "one",
+        "two",
+        "three"
+      ],
+      "node_count": 3,
+      "edge_count": 4,
+      "forward_edges": 4,
+      "backward_edges": 0,
+      "max_span": 1,
+      "ranking_complete": true,
+      "duplicate_edge_count": 2,
+      "checked_edges": 4
+    }
+  },
+  {
+    "id": "eval-13-empty-edges",
+    "input": "{\"nodes\":[\"solo\",\"other\"],\"order\":[\"other\",\"solo\"],\"edges\":[]}",
+    "expected": {
+      "ok": true,
+      "error": "",
+      "order": [
+        "other",
+        "solo"
+      ],
+      "node_count": 2,
+      "edge_count": 0,
+      "forward_edges": 0,
+      "backward_edges": 0,
+      "max_span": 0,
+      "ranking_complete": true,
+      "duplicate_edge_count": 0,
+      "checked_edges": 0
+    }
+  },
+  {
+    "id": "eval-14-blank-node-name",
+    "input": "{\"nodes\":[\"ok\",\"   \"],\"order\":[\"ok\",\"   \"],\"edges\":[]}",
+    "expected": {
+      "ok": false,
+      "error": "blank node name",
+      "order": [],
+      "node_count": 2,
+      "edge_count": 0,
+      "forward_edges": 0,
+      "backward_edges": 0,
+      "max_span": 0,
+      "ranking_complete": false,
+      "duplicate_edge_count": 0,
+      "checked_edges": 0
+    }
+  },
+  {
+    "id": "eval-15-duplicate-node",
+    "input": "{\"nodes\":[\"dup\",\"dup\"],\"order\":[\"dup\",\"dup\"],\"edges\":[]}",
+    "expected": {
+      "ok": false,
+      "error": "duplicate node",
+      "order": [],
+      "node_count": 2,
+      "edge_count": 0,
+      "forward_edges": 0,
+      "backward_edges": 0,
+      "max_span": 0,
+      "ranking_complete": false,
+      "duplicate_edge_count": 0,
+      "checked_edges": 0
+    }
+  },
+  {
+    "id": "eval-16-single-node",
+    "input": "{\"nodes\":[\"only\"],\"order\":[\"only\"],\"edges\":[]}",
+    "expected": {
+      "ok": true,
+      "error": "",
+      "order": [
+        "only"
+      ],
+      "node_count": 1,
+      "edge_count": 0,
+      "forward_edges": 0,
+      "backward_edges": 0,
+      "max_span": 0,
+      "ranking_complete": true,
+      "duplicate_edge_count": 0,
+      "checked_edges": 0
+    }
+  },
+  {
+    "id": "eval-17-max-span",
+    "input": "{\"nodes\":[\"a\",\"b\",\"c\",\"d\",\"e\",\"f\"],\"order\":[\"a\",\"b\",\"c\",\"d\",\"e\",\"f\"],\"edges\":[{\"source\":\"a\",\"target\":\"b\"},{\"source\":\"a\",\"target\":\"f\"},{\"source\":\"c\",\"target\":\"e\"}]}",
+    "expected": {
+      "ok": true,
+      "error": "",
+      "order": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f"
+      ],
+      "node_count": 6,
+      "edge_count": 3,
+      "forward_edges": 3,
+      "backward_edges": 0,
+      "max_span": 5,
+      "ranking_complete": true,
+      "duplicate_edge_count": 0,
+      "checked_edges": 3
+    }
+  },
+  {
+    "id": "eval-18-empty-graph",
+    "input": "{\"nodes\":[],\"order\":[],\"edges\":[]}",
+    "expected": {
+      "ok": true,
+      "error": "",
+      "order": [],
+      "node_count": 0,
+      "edge_count": 0,
+      "forward_edges": 0,
+      "backward_edges": 0,
+      "max_span": 0,
+      "ranking_complete": true,
+      "duplicate_edge_count": 0,
+      "checked_edges": 0
+    }
+  }
+]
