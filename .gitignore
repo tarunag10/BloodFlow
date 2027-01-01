@@ -6,3 +6,5 @@ evals/eval_app
 .env
 *.key
 *.pem
+__pycache__/
+*.pyc
